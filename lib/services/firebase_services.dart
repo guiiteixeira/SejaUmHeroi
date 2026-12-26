@@ -43,21 +43,30 @@ class FirebaseAuthService implements AuthService {
     return AppUser(id: user.uid, mode: AppMode.firebase);
   }
 
+  /// Whether [error] is Firebase Auth rejecting a sign-up because the email
+  /// is already registered. Pure so it can be unit-tested without live
+  /// Firebase.
+  static bool isEmailAlreadyInUse(Object error) =>
+      error is FirebaseAuthException && error.code == 'email-already-in-use';
+
   @override
   Future<AppUser> signUp(String name, String email, String password) async {
-    final existing = await _firestore
-        .collection('user')
-        .where('email', isEqualTo: email)
-        .limit(1)
-        .get();
-    if (existing.docs.isNotEmpty) {
-      throw const EmailAlreadyRegisteredException();
+    // No duplicate-email pre-check against Firestore: that query runs
+    // unauthenticated and strict security rules (correctly) deny listing
+    // the `user` collection, which broke registration entirely. Firebase
+    // Auth itself rejects duplicate emails with 'email-already-in-use'.
+    final UserCredential credential;
+    try {
+      credential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+    } on FirebaseAuthException catch (error) {
+      if (isEmailAlreadyInUse(error)) {
+        throw const EmailAlreadyRegisteredException();
+      }
+      rethrow;
     }
-
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
     final user = credential.user;
     if (user == null) {
       throw FirebaseAuthException(

@@ -89,7 +89,9 @@ Before relying on real mode, confirm in the
 3. **Firestore Database**: the `cases` and `ongs` collections still exist
    with data, and the security rules allow signed-in users to read
    `cases`/`ongs` and read/write their own `user` and
-   `user_case_relation` documents.
+   `user_case_relation` documents. Strict rules are fine: sign-up does not
+   query Firestore before authenticating (duplicate emails are rejected by
+   Firebase Auth itself), so `user` list access can stay denied.
 4. **iOS**: download `GoogleService-Info.plist` for the iOS app from the
    console and add it to `ios/Runner/` in Xcode (it was never committed).
    Until then, iOS runs with demo mode available and Firebase login
@@ -107,7 +109,7 @@ flutter test
 
 Tests cover model/Firestore mapping, launch mode selection, the demo
 repository (seed data, like/unlike local persistence), Firebase timestamp
-parsing, and a widget test that enters demo mode from the login screen.
+parsing, sign-up error mapping, and a widget test that enters demo mode from the login screen.
 GitHub Actions (`.github/workflows/flutter-ci.yml`) runs
 `flutter analyze` + `flutter test` on every pull request.
 

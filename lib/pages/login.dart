@@ -61,7 +61,8 @@ class _LoginState extends State<Login> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Login failed: $error');
       if (!mounted) return;
       await showAppAlert(
         context,

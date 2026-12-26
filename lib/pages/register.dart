@@ -89,7 +89,8 @@ class _RegisterState extends State<Register> {
     } on EmailAlreadyRegisteredException {
       if (!mounted) return;
       await _alertError('Email já cadastrado');
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Register failed: $error');
       if (!mounted) return;
       await _alertError(
         'Não foi possível efetuar o cadastro, tente novamente mais tarde',
