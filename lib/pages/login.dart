@@ -1,14 +1,19 @@
-import 'package:SejaUmHeroi/auth/auth.dart';
-import 'package:SejaUmHeroi/pages/home.dart';
-import 'package:SejaUmHeroi/pages/register.dart';
-import 'package:SejaUmHeroi/resources/colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:rflutter_alert/rflutter_alert.dart';
+
+import '../resources/colors.dart';
+import '../services/app_services.dart';
+import '../widgets/app_alert.dart';
+import 'home.dart';
+import 'register.dart';
 
 class Login extends StatefulWidget {
+  const Login({super.key, required this.services});
+
+  final AppServices services;
+
   @override
-  _LoginState createState() => _LoginState();
+  State<Login> createState() => _LoginState();
 }
 
 class _LoginState extends State<Login> {
@@ -18,139 +23,192 @@ class _LoginState extends State<Login> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIOverlays(SystemUiOverlay.values);
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
+  }
+
+  @override
+  void dispose() {
+    email.dispose();
+    senha.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final auth = widget.services.firebaseAuth;
+    if (auth == null) {
+      await showAppAlert(
+        context,
+        title: 'Erro ao efetuar login',
+        description:
+            'Firebase indisponível neste dispositivo. Você ainda pode '
+            'entrar em modo demo.',
+      );
+      return;
+    }
+    try {
+      final user = await auth.signIn(email.text.trim(), senha.text);
+      if (!mounted) return;
+      await Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (context) => MyHomePage(
+            title: 'Seja um Herói',
+            services: widget.services,
+            user: user,
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Login failed: $error');
+      if (!mounted) return;
+      await showAppAlert(
+        context,
+        title: 'Erro ao efetuar login',
+        description: 'Email ou senha inválidos',
+      );
+    }
+  }
+
+  Future<void> _enterDemo() async {
+    final user = widget.services.demoAuth.enterDemo();
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => MyHomePage(
+          title: 'Seja um Herói',
+          services: widget.services,
+          user: user,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    double maxWidth = MediaQuery.of(context).size.width * 0.8;
-
-    void login() async {
-      try {
-        String user = await Auth().signIn(email.text.trim(), senha.text);
-        if (user != null) {
-          Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    MyHomePage(title: "Seja um Herói", user: user),
-              ));
-        }
-      } catch (e) {
-        Alert(
-            context: context,
-            title: "Erro ao efetuar login",
-            type: AlertType.error,
-            desc: "Email ou senha inválidos",
-            buttons: [
-              DialogButton(
-                color: primary,
-                child: Text(
-                  "Ok",
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-              )
-            ]).show();
-      }
-    }
+    final maxWidth = MediaQuery.of(context).size.width * 0.8;
+    final firebaseAvailable = widget.services.firebaseAvailable;
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Container(
-          margin: EdgeInsets.only(top: 100),
+          margin: const EdgeInsets.only(top: 100),
           child: Center(
-            child: Container(
-              height: 540,
-              child: Column(
-                children: <Widget>[
-                  Image.asset(
-                    "img/logo.png",
-                    height: 200,
-                    width: 200,
-                  ),
+            child: Column(
+              children: <Widget>[
+                Image.asset('img/logo.png', height: 200, width: 200),
+                if (!firebaseAvailable)
                   Container(
                     width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
-                    child: Text(
-                      "Email",
-                      textAlign: TextAlign.left,
+                    margin: const EdgeInsets.only(top: 20),
+                    child: const Text(
+                      'Firebase indisponível neste dispositivo. '
+                      'Você ainda pode entrar em modo demo.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: primary),
+                    ),
+                  ),
+                Container(
+                  width: maxWidth,
+                  margin: const EdgeInsets.only(top: 20),
+                  child: const Text(
+                    'Email',
+                    textAlign: TextAlign.left,
+                    style: TextStyle(
+                      color: secondary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: maxWidth,
+                  child: TextField(
+                    controller: email,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      hintText: 'Digite seu email',
+                    ),
+                  ),
+                ),
+                Container(
+                  width: maxWidth,
+                  margin: const EdgeInsets.only(top: 20),
+                  child: const Text(
+                    'Senha',
+                    style: TextStyle(
+                      color: secondary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: maxWidth,
+                  child: TextField(
+                    obscureText: true,
+                    controller: senha,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      hintText: 'Digite sua senha',
+                    ),
+                  ),
+                ),
+                Container(
+                  width: maxWidth,
+                  margin: const EdgeInsets.only(top: 15),
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary.shade900,
+                    ),
+                    onPressed: _login,
+                    child: const Text(
+                      'Entrar',
                       style: TextStyle(
-                        color: Color(0xff0066ff),
+                        color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      controller: email,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite seu email"),
+                ),
+                Container(
+                  width: maxWidth,
+                  margin: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: primary.shade900,
+                      side: BorderSide(color: primary.shade900),
+                    ),
+                    onPressed: _enterDemo,
+                    child: const Text(
+                      'Entrar em modo demo',
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 20),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(top: 50, bottom: 40),
+                  child: InkWell(
                     child: Text(
-                      "Senha",
+                      'Não tenho cadastro',
                       style: TextStyle(
-                        color: secondary,
+                        color: primary.shade900,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    child: TextField(
-                      obscureText: true,
-                      controller: senha,
-                      decoration: InputDecoration(
-                          border: InputBorder.none,
-                          hintText: "Digite sua senha"),
-                    ),
-                  ),
-                  Container(
-                    width: maxWidth,
-                    margin: EdgeInsets.only(top: 15),
-                    child: RaisedButton(
-                      color: primary.shade900,
-                      onPressed: login,
-                      child: Text(
-                        "Entrar",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) =>
+                              Register(services: widget.services),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
-                  Container(
-                    margin: EdgeInsets.only(top: 50, bottom: 40),
-                    child: InkWell(
-                      child: Text(
-                        "Não tenho cadastro",
-                        style: TextStyle(
-                          color: primary.shade900,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => Register(),
-                            ));
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

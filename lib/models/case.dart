@@ -1,36 +1,70 @@
 import 'package:intl/intl.dart';
-import 'dart:ffi';
-import 'package:SejaUmHeroi/models/ong.dart';
 
+import 'ong.dart';
+
+/// A fundraising case published by an [Ong].
+///
+/// Field names mirror the Firestore `cases` collection exactly — note the
+/// amount is stored under the Portuguese key `valor`, as in the 2020 data.
 class Case {
-  String id;
-  String description;
-  Ong ong;
-  String title;
-  double value;
-  bool liked = false;
-  DateTime lastAccessed;
+  Case({
+    required this.id,
+    required this.description,
+    required this.ong,
+    required this.title,
+    required this.value,
+    this.liked = false,
+    this.lastAccessed,
+  });
 
-  Case({this.id, this.description, this.ong, this.title, this.value});
+  final String id;
+  final String description;
+  final Ong ong;
+  final String title;
+  final double value;
+  bool liked;
+  DateTime? lastAccessed;
 
-  isLiked() {
-    return liked;
-  }
+  bool isLiked() => liked;
 
-  setLiked(bool liked) {
+  void setLiked(bool liked) {
     this.liked = liked;
   }
 
-  getLastAccessed() {
-    return lastAccessed;
-  }
+  DateTime? getLastAccessed() => lastAccessed;
 
-  setLastAccessed(DateTime lastAccessed) {
+  void setLastAccessed(DateTime? lastAccessed) {
     this.lastAccessed = lastAccessed;
   }
 
-  getLastAccessedString() {
-    DateFormat formatter = DateFormat('dd/MM/yyyy às HH:mm');
-    return formatter.format(lastAccessed);
+  String getLastAccessedString() {
+    final accessed = lastAccessed;
+    if (accessed == null) return '';
+    return DateFormat("dd/MM/yyyy 'às' HH:mm").format(accessed);
+  }
+
+  /// Builds a [Case] from a Firestore document body plus its resolved [Ong].
+  ///
+  /// `valor` may be stored as an int, a double, or a numeric string in the
+  /// legacy data; all three are accepted.
+  factory Case.fromMap(String id, Map<String, dynamic>? data, Ong ong) {
+    String field(String key) {
+      final value = data?[key];
+      return value is String ? value : '';
+    }
+
+    return Case(
+      id: id,
+      description: field('description'),
+      ong: ong,
+      title: field('title'),
+      value: parseValue(data?['valor']),
+    );
+  }
+
+  static double parseValue(Object? raw) {
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.replaceAll(',', '.')) ?? 0;
+    return 0;
   }
 }
