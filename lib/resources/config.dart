@@ -1,66 +1,65 @@
-import 'package:SejaUmHeroi/resources/colors.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'colors.dart';
+
+/// Font-size and theme preferences, persisted in shared_preferences under
+/// the original 2020 keys (`font`, `theme`).
 class Config {
+  Config._();
+
+  static final Config _instance = Config._();
+
+  static Config instance() => _instance;
+
   final double normalPFont = 14;
-  final double normalTFont_aumentadaPFont = 16;
+  final double normalTFontAumentadaPFont = 16;
   final double normalSTFont = 22;
   final double aumentadaTFont = 18;
   final double aumentadaSTFont = 24;
 
-  static Config config = null;
-
-  static Config instance() {
-    if (config == null) {
-      config = Config();
-    }
-    return config;
-  }
-
   Future<double> getPFont() async {
-    if ((await getFontPreference()) == "Normal") {
+    if ((await getFontPreference()) == 'Normal') {
       return normalPFont;
     }
-    return normalTFont_aumentadaPFont;
+    return normalTFontAumentadaPFont;
   }
 
   Future<double> getTFont() async {
-    if ((await getFontPreference()) == "Normal") {
-      return normalTFont_aumentadaPFont;
+    if ((await getFontPreference()) == 'Normal') {
+      return normalTFontAumentadaPFont;
     }
     return aumentadaTFont;
   }
 
   Future<double> getSTFont() async {
-    if ((await getFontPreference()) == "Normal") {
+    if ((await getFontPreference()) == 'Normal') {
       return normalSTFont;
     }
     return aumentadaSTFont;
   }
 
   Future<Color> getSecondary() async {
-    String theme = await getTheme();
-    if (theme == "Dark") {
+    if ((await getTheme()) == 'Dark') {
       return Colors.black;
     }
     return secondary;
   }
 
   Future<Color> getPrimary() async {
-    String theme = await getTheme();
-    if (theme == "Dark") {
+    if ((await getTheme()) == 'Dark') {
       return Colors.black;
     }
     return primary.shade900;
   }
 
   Future<String> getFontPreference() async {
-    return (await SharedPreferences.getInstance()).getString("font");
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('font') ?? 'Normal';
   }
 
   Future<String> getTheme() async {
-    return (await SharedPreferences.getInstance()).getString("theme");
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('theme') ?? 'Colorido';
   }
 }

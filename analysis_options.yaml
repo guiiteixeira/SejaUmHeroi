@@ -1,0 +1,12 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # The 2020 codebase and Firestore schema use Portuguese identifiers in
+    # user-facing copy only; Dart code follows standard naming.
+    prefer_single_quotes: true
